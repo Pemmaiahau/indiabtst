@@ -1,4 +1,4 @@
-# Scans the market on a schedule, builds the static site and publishes it to Cloudflare Pages (free plan).
+# Scans the market on a schedule, builds the static site and publishes it to the Cloudflare Worker "indiabtst" (see wrangler.jsonc).
 #
 # One-time setup:
 #   1. Cloudflare dashboard -> Workers & Pages -> Create -> Pages -> "Direct upload" project named  btst-india
@@ -21,9 +21,6 @@ on:
     - cron: "20 10 * * 1-5" # 3:50 PM IST  final prices, swing signals
     - cron: "45 13 * * 1-5" # 7:15 PM IST  NSE futures/options and FII files are usually out
     - cron: "30 16 * * 1-5" # 10:00 PM IST  retry for late NSE files
-
-env:
-  PROJECT: btst-india
 
 concurrency:
   group: deploy
@@ -51,7 +48,7 @@ jobs:
       - run: npm run scan
       - run: npm run check
       - run: npm run build
-      - run: npx wrangler@4 pages deploy out --project-name "$PROJECT" --branch main --commit-dirty=true
+      - run: npx wrangler@4 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

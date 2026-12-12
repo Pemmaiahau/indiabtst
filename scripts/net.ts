@@ -58,14 +58,18 @@ export async function fetchChart(sym: string, range = "5y"): Promise<Chart> {
   if (!r?.timestamp) throw new Error(`${sym}: no data`);
   const q = r.indicators.quote[0];
   const off = r.meta.gmtoffset ?? -18000;
+  const day = (t: number) => new Date((t + off) * 1000).toISOString().slice(0, 10);
+  // Yahoo can leave the latest bar's close empty for hours (or days) after the session: use the last traded price
+  const lastDay = day(r.meta.regularMarketTime ?? 0);
+  const lastPrice: number | undefined = r.meta.regularMarketPrice;
   const bars: Bar[] = [];
   for (let i = 0; i < r.timestamp.length; i++) {
     const o = q.open[i];
     const h = q.high[i];
     const l = q.low[i];
-    const c = q.close[i];
+    const c = q.close[i] ?? (i === r.timestamp.length - 1 && day(r.timestamp[i]) === lastDay ? lastPrice : null);
     if (o == null || h == null || l == null || c == null || !(c > 0)) continue;
-    bars.push({ d: new Date((r.timestamp[i] + off) * 1000).toISOString().slice(0, 10), o, h, l, c, v: q.volume[i] ?? 0 });
+    bars.push({ d: day(r.timestamp[i]), o, h, l, c, v: q.volume[i] ?? 0 });
   }
   // Yahoo occasionally repeats the last day (a daily bar plus a live tick): keep the last entry per date
   const dedup: Bar[] = [];
